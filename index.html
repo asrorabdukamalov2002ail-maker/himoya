@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Magistrlik dissertatsiyasi himoyasi — Ijtimoiy media makonida mafkuraviy omillarning milliy xavfsizlikka ta'siri">
+    <title>Magistrlik Dissertatsiyasi Himoyasi | O'zbekiston Milliy Universiteti</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <style>
+        :root {
+            --bg-deep: #050a14; --bg-navy: #0a1428; --bg-mid: #0f1e3d;
+            --gold: #d4af37; --gold-light: #f4d06f; --gold-dim: #8b7534;
+            --blue: #5b9bd5; --blue-bright: #7eb3e6;
+            --white: #f8fafc; --white-dim: rgba(248, 250, 252, 0.7);
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(212, 175, 55, 0.15);
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        html, body {
+            width: 100%; min-height: 100vh;
+            font-family: 'DM Sans', sans-serif;
+            color: var(--white);
+            background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-navy) 50%, var(--bg-deep) 100%);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        body::after {
+            content: ''; position: fixed; inset: 0; z-index: 0;
+            background-image: linear-gradient(rgba(212,175,55,0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(212,175,55,0.03) 1px, transparent 1px);
+            background-size: 60px 60px; pointer-events: none; opacity: 0.3;
+        }
+        #bg-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+        .vignette {
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse 70% 60% at 50% 50%, transparent 40%, rgba(5,10,20,0.6) 100%);
+            pointer-events: none; z-index: 2;
+        }
+        #loader {
+            position: fixed; inset: 0; background: var(--bg-deep); z-index: 9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.8s ease-out, visibility 0.8s ease-out;
+        }
+        .loader-ring {
+            width: 60px; height: 60px;
+            border: 2px solid rgba(212,175,55,0.3); border-top-color: var(--gold);
+            border-radius: 50%; animation: spin 1.2s linear infinite; margin-bottom: 20px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loader-text {
+            font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 600;
+            letter-spacing: 2px; color: var(--gold); text-transform: uppercase;
+        }
+        .loader-subtext { font-size: 0.8rem; color: var(--white-dim); margin-top: 6px; letter-spacing: 0.5px; }
+
+        /* HERO SECTION */
+        .hero-layer {
+            position: relative; min-height: 100vh;
+            display: flex; flex-direction: column; justify-content: center;
+            padding: 60px 80px; z-index: 10;
+        }
+        .hero-inner {
+            display: flex; align-items: center; width: 100%;
+            max-width: 1600px; margin: 0 auto; gap: 60px;
+        }
+        .left-block { flex: 1.4; }
+        .univ-name {
+            font-family: 'DM Sans', sans-serif; font-weight: 600;
+            font-size: clamp(12px, 1.1vw, 15px); letter-spacing: 6px;
+            text-transform: uppercase; color: var(--gold);
+            margin-bottom: 28px; opacity: 0;
+            animation: revealUp 1.2s cubic-bezier(0.22,1,0.36,1) 1s forwards;
+            position: relative; padding-left: 20px;
+        }
+        .univ-name::before {
+            content: ''; position: absolute; left: 0; top: 50%;
+            transform: translateY(-50%); width: 12px; height: 2px; background: var(--gold);
+        }
+        .title-divider {
+            display: flex; align-items: center; gap: 18px; margin: 32px 0;
+            opacity: 0; animation: fadeIn 0.9s ease-out 1.6s forwards;
+        }
+        .div-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-dim), transparent); }
+        .div-diamond { width: 6px; height: 6px; background: var(--gold); transform: rotate(45deg); flex-shrink: 0; }
+        .thesis-label {
+            font-family: 'DM Sans', sans-serif; font-weight: 500;
+            font-size: clamp(10px, 0.9vw, 13px); letter-spacing: 8px;
+            text-transform: uppercase; color: var(--white-dim);
+            margin-bottom: 40px; opacity: 0;
+            animation: revealUp 1.2s cubic-bezier(0.22,1,0.36,1) 2s forwards;
+        }
+        .main-title {
+            font-family: 'Playfair Display', serif; font-weight: 900;
+            font-size: clamp(32px, 4.2vw, 68px); line-height: 1.08;
+            color: var(--white); letter-spacing: -0.5px;
+        }
+        .main-title .tl {
+            display: block; opacity: 0; transform: translateY(25px);
+            animation: revealUpTitle 1.4s cubic-bezier(0.22,1,0.36,1) forwards;
+        }
+        .main-title .tl:nth-child(1) { animation-delay: 2.4s; }
+        .main-title .tl:nth-child(2) { animation-delay: 2.7s; }
+        .main-title .tl:nth-child(3) { animation-delay: 3s; }
+        @keyframes revealUpTitle { to { opacity: 1; transform: translateY(0); } }
+
+        .right-block { flex: 1; display: flex; justify-content: flex-end; align-items: center; }
+        .glass-outer {
+            opacity: 0; pointer-events: auto;
+            animation: panelSlide 1.4s cubic-bezier(0.22,1,0.36,1) 3.4s forwards;
+        }
+        .glass-panel {
+            width: clamp(320px, 28vw, 420px);
+            background: var(--glass-bg); backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border); border-radius: 20px;
+            padding: 36px 32px; box-shadow: var(--shadow-soft);
+            transition: all 0.5s cubic-bezier(0.23,1,0.32,1);
+            position: relative; overflow: hidden;
+        }
+        .glass-panel::before {
+            content: ''; position: absolute; inset: -1px; border-radius: 21px; padding: 1px;
+            background: linear-gradient(135deg, rgba(212,175,55,0.15), transparent 40%, transparent 60%, rgba(91,155,213,0.1));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude; pointer-events: none; opacity: 0.3;
+        }
+        .glass-panel::after {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 60%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.03), transparent);
+            transition: left 0.8s ease; pointer-events: none;
+        }
+        .glass-panel:hover::after { left: 100%; }
+        .glass-panel:hover {
+            transform: translateY(-6px); border-color: rgba(212,175,55,0.2);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+        }
+        @keyframes panelSlide {
+            from { opacity: 0; transform: translateX(50px) translateY(8px) scale(0.99); }
+            to { opacity: 1; transform: translateX(0) translateY(0) scale(1); }
+        }
+
+        .p-row {
+            padding: 18px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+            opacity: 0; animation: fadeOnly 0.8s ease-out forwards;
+        }
+        .p-row:nth-child(1){animation-delay:3.7s} .p-row:nth-child(2){animation-delay:3.9s} .p-row:nth-child(3){animation-delay:4.1s}
+        .p-row:last-child{border-bottom:none;padding-bottom:2px} .p-row:first-child{padding-top:2px}
+        .p-label {
+            font-family:'DM Sans',sans-serif; font-weight:600; font-size:9.5px;
+            letter-spacing:3px; text-transform:uppercase; color:var(--gold);
+            margin-bottom:10px; display:flex; align-items:center; gap:8px;
+        }
+        .status-dot { width:5px; height:5px; border-radius:50%; background:var(--gold); }
+        .p-value {
+            font-family:'DM Sans',sans-serif; font-weight:400;
+            font-size:clamp(14px,1.2vw,15.5px); color:var(--white);
+            line-height:1.55; letter-spacing:0.1px;
+        }
+        .bottom-text {
+            position:fixed; bottom:40px; left:50%; transform:translateX(-50%);
+            z-index:10; font-family:'DM Sans',sans-serif; font-weight:500;
+            font-size:clamp(11px,1vw,14px); letter-spacing:7px;
+            color:var(--gold-dim); opacity:0;
+            animation:fadeIn 1.2s ease-out 4s forwards; white-space:nowrap; text-transform:uppercase;
+        }
+        .top-accent,.bottom-accent {
+            position:fixed; left:0; right:0; height:1px;
+            background:linear-gradient(90deg,transparent 10%,var(--gold-dim) 30%,var(--gold) 50%,var(--gold-dim) 70%,transparent 90%);
+            opacity:0; z-index:10; animation:fadeIn 2s ease-out 3.2s forwards;
+        }
+        .top-accent{top:0} .bottom-accent{bottom:0}
+        .side-accent {
+            position:fixed; left:30px; top:50%; transform:translateY(-50%);
+            width:1px; height:120px;
+            background:linear-gradient(180deg,transparent,var(--gold-dim),transparent);
+            opacity:0; z-index:10; animation:fadeIn 1.6s ease-out 3.7s forwards;
+        }
+        @keyframes revealUp { from{opacity:0;transform:translateY(35px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes fadeOnly { from{opacity:0} to{opacity:1} }
+        @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+        @media (max-width:1200px) {
+            .hero-layer{padding:45px 45px} .hero-inner{gap:35px}
+            .glass-panel{width:clamp(300px,35vw,380px)}
+            .side-accent{display:none}
+        }
+        @media (max-width:768px) {
+            .hero-layer{padding:35px 25px} .main-title{font-size:clamp(26px,7.5vw,44px)}
+            .glass-panel{width:100%;max-width:360px;padding:28px 24px}
+            .bottom-text{bottom:25px;font-size:clamp(10px,2.3vw,12px)}
+        }
+        @media (prefers-reduced-motion:reduce) {
+            *,*::before,*::after{animation-duration:0.01ms!important;transition-duration:0.01ms!important}
+        }
+        ::selection{background:rgba(212,175,55,0.15);color:var(--white)}
+        :focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:3px}
+    </style>
+</head>
+<body>
+    <div id="loader" aria-hidden="true">
+        <div class="loader-ring"></div>
+        <div class="loader-text">Yuklanmoqda</div>
+        <div class="loader-subtext">Taqdimot tayyorlanmoqda...</div>
+    </div>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="top-accent" aria-hidden="true"></div>
+    <div class="bottom-accent" aria-hidden="true"></div>
+    <div class="side-accent" aria-hidden="true"></div>
+    <div id="intro-overlay" aria-hidden="true"></div>
+
+    <main class="hero-layer" role="main" id="heroSection">
+        <div class="hero-inner">
+            <div class="left-block">
+                <div class="univ-name">O'zbekiston Milliy Universiteti</div>
+                <div class="title-divider" aria-hidden="true">
+                    <span class="div-line"></span><span class="div-diamond"></span><span class="div-line"></span>
+                </div>
+                <div class="thesis-label">Magistrlik Dissertatsiyasi Himoyasi</div>
+                <h1 class="main-title">
+                    <span class="tl">Ijtimoiy Media Makonida</span>
+                    <span class="tl">Mafkuraviy Omillarning</span>
+                    <span class="tl">Milliy Xavfsizlikka Ta'siri</span>
+                </h1>
+            </div>
+            <div class="right-block">
+                <div class="glass-outer">
+                    <div class="glass-panel" id="glassPanel">
+                        <div class="p-row"><div class="p-label"><span class="status-dot"></span>Mutaxassislik</div><div class="p-value">70310701 — Amaliy siyosatshunoslik</div></div>
+                        <div class="p-row"><div class="p-label"><span class="status-dot"></span>Dissertant</div><div class="p-value">Abdukamolov Asrorbek Abdumutolib o'g'li</div></div>
+                        <div class="p-row"><div class="p-label"><span class="status-dot"></span>Ilmiy rahbar</div><div class="p-value">Siyosiy fanlar doktori, professor I. Ergashev</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="bottom-text" aria-label="Joy va yil">Toshkent • 2026</div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        gsap.registerPlugin(ScrollTrigger);
+
+        const canvas = document.getElementById('bg-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 500);
+        camera.position.set(0,0,42);
+        const renderer = new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+        renderer.setSize(window.innerWidth,window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+
+        const worldGroup = new THREE.Group(); worldGroup.position.x=4; scene.add(worldGroup);
+        const networkGroup = new THREE.Group(); worldGroup.add(networkGroup);
+        const shieldGroup = new THREE.Group(); worldGroup.add(shieldGroup);
+
+        const P_COUNT=180;
+        const pPositions=new Float32Array(P_COUNT*3), pColors=new Float32Array(P_COUNT*3), pSizes=new Float32Array(P_COUNT);
+        const cGold=new THREE.Color('#d4af37'), cBlue=new THREE.Color('#5b9bd5'), cWhite=new THREE.Color('#f8fafc');
+        for(let i=0;i<P_COUNT;i++){
+            const theta=Math.random()*Math.PI*2, phi=Math.acos(2*Math.random()-1);
+            const r=i<60?5+Math.random()*3:i<120?10+Math.random()*5:16+Math.random()*10;
+            pPositions[i*3]=r*Math.sin(phi)*Math.cos(theta);
+            pPositions[i*3+1]=r*Math.sin(phi)*Math.sin(theta);
+            pPositions[i*3+2]=r*Math.cos(phi);
+            const col=Math.random()<0.4?cGold:Math.random()<0.7?cBlue:cWhite;
+            pColors[i*3]=col.r; pColors[i*3+1]=col.g; pColors[i*3+2]=col.b;
+            pSizes[i]=Math.random()*2+0.6;
+        }
+        const pGeom=new THREE.BufferGeometry();
+        pGeom.setAttribute('position',new THREE.BufferAttribute(pPositions,3));
+        pGeom.setAttribute('aColor',new THREE.BufferAttribute(pColors,3));
+        pGeom.setAttribute('aSize',new THREE.BufferAttribute(pSizes,1));
+        const pMat=new THREE.ShaderMaterial({
+            vertexShader:`attribute vec3 aColor;attribute float aSize;varying vec3 vCol;varying float vFade;
+                void main(){vCol=aColor;vec4 mv=modelViewMatrix*vec4(position,1.0);
+                vFade=clamp(1.0-length(mv.xyz)/55.0,0.15,1.0);
+                gl_PointSize=aSize*(250.0/max(-mv.z,0.5));gl_Position=projectionMatrix*mv;}`,
+            fragmentShader:`varying vec3 vCol;varying float vFade;
+                void main(){float d=length(gl_PointCoord-0.5);if(d>0.5)discard;
+                float alpha=(1.0-smoothstep(0.4,0.5,d))*vFade*0.9;
+                gl_FragColor=vec4(vCol,alpha);}`,
+            transparent:true,depthWrite:false,blending:THREE.NormalBlending
+        });
+        networkGroup.add(new THREE.Points(pGeom,pMat));
+
+        const lVerts=[],lAlphas=[],MAX_D=6,MAX_L=280;let lCount=0;
+        for(let i=0;i<P_COUNT&&lCount<MAX_L;i++){
+            for(let j=i+1;j<P_COUNT&&lCount<MAX_L;j++){
+                const dx=pPositions[i*3]-pPositions[j*3],dy=pPositions[i*3+1]-pPositions[j*3+1],dz=pPositions[i*3+2]-pPositions[j*3+2];
+                const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+                if(dist<MAX_D&&dist>0.6){
+                    lVerts.push(pPositions[i*3],pPositions[i*3+1],pPositions[i*3+2],pPositions[j*3],pPositions[j*3+1],pPositions[j*3+2]);
+                    lAlphas.push((1-dist/MAX_D)*0.1,(1-dist/MAX_D)*0.1);lCount++;
+                }
+            }
+        }
+        const lGeom=new THREE.BufferGeometry();
+        lGeom.setAttribute('position',new THREE.Float32BufferAttribute(lVerts,3));
+        lGeom.setAttribute('aAlpha',new THREE.Float32BufferAttribute(lAlphas,1));
+        const lMat=new THREE.ShaderMaterial({
+            uniforms:{uGold:{value:cGold},uBlue:{value:cBlue}},
+            vertexShader:`attribute float aAlpha;varying float vA;void main(){vA=aAlpha;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+            fragmentShader:`uniform vec3 uGold;uniform vec3 uBlue;varying float vA;void main(){gl_FragColor=vec4(mix(uBlue,uGold,vA*1.2),vA*0.12);}`,
+            transparent:true,depthWrite:false,blending:THREE.NormalBlending
+        });
+        networkGroup.add(new THREE.LineSegments(lGeom,lMat));
+
+        const globeR=7.5,globeMat=new THREE.LineBasicMaterial({color:'#5b9bd5',transparent:true,opacity:0.025});
+        for(let i=0;i<14;i++){
+            const ang=(i/14)*Math.PI*2,pts=[];
+            for(let j=0;j<=80;j++){const p=(j/80)*Math.PI;
+                pts.push(new THREE.Vector3(globeR*Math.sin(p)*Math.cos(ang),globeR*Math.cos(p),globeR*Math.sin(p)*Math.sin(ang)));
+            }
+            shieldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),globeMat));
+        }
+        for(let i=1;i<7;i++){
+            const p=(i/7)*Math.PI,cr=globeR*Math.sin(p),y=globeR*Math.cos(p),pts=[];
+            for(let j=0;j<=80;j++){const t=(j/80)*Math.PI*2;
+                pts.push(new THREE.Vector3(cr*Math.cos(t),y,cr*Math.sin(t)));
+            }
+            shieldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),globeMat));
+        }
+        const ico1=new THREE.Mesh(new THREE.IcosahedronGeometry(6.5,2),new THREE.MeshBasicMaterial({color:'#d4af37',wireframe:true,transparent:true,opacity:0.06}));
+        const ico2=new THREE.Mesh(new THREE.IcosahedronGeometry(9.5,1),new THREE.MeshBasicMaterial({color:'#5b9bd5',wireframe:true,transparent:true,opacity:0.03}));
+        shieldGroup.add(ico1,ico2);
+        function makeOrbit(r,rx,ry,color,op){
+            const m=new THREE.Mesh(new THREE.TorusGeometry(r,0.015,6,200),new THREE.MeshBasicMaterial({color,transparent:true,opacity:op}));
+            m.rotation.x=rx;m.rotation.y=ry;return m;
+        }
+        worldGroup.add(makeOrbit(10.5,Math.PI/4,0,'#d4af37',0.06),makeOrbit(13.5,-Math.PI/3,Math.PI/5,'#5b9bd5',0.04));
+
+        let mx=0,my=0,smx=0,smy=0;
+        document.addEventListener('mousemove',e=>{mx=(e.clientX/innerWidth-0.5)*2;my=(e.clientY/innerHeight-0.5)*1.5;},{passive:true});
+        const clock=new THREE.Clock();
+        function animate(){
+            requestAnimationFrame(animate);const t=clock.getElapsedTime();
+            smx+=(mx-smx)*0.035;smy+=(my-smy)*0.035;
+            networkGroup.rotation.y=t*0.038+smx*0.15;networkGroup.rotation.x=smy*0.08;
+            shieldGroup.rotation.y=-t*0.055+smx*0.1;shieldGroup.rotation.x=t*0.025+smy*0.07;
+            ico1.scale.setScalar(Math.sin(t*1.2)*0.015+1);ico1.rotation.y=t*0.015;
+            ico2.rotation.x=t*0.012;
+            renderer.render(scene,camera);
+        }
+        animate();
+        window.addEventListener('resize',()=>{
+            camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+            renderer.setSize(innerWidth,innerHeight);
+        });
+
+        const overlay=document.getElementById('intro-overlay'),loader=document.getElementById('loader');
+        window.addEventListener('load',()=>{
+            setTimeout(()=>{
+                loader.style.opacity='0';loader.style.visibility='hidden';
+                setTimeout(()=>{overlay.style.opacity='0';setTimeout(()=>overlay.parentNode?.removeChild(overlay),2500);},300);
+            },600);
+        });
+
+        gsap.to('.univ-name,.title-divider,.thesis-label,.main-title .tl,.glass-outer,.bottom-text',{opacity:1,y:0,duration:0.8,ease:'power3.out'});
+        gsap.to('.main-title .tl',{y:0,stagger:0.15,duration:1.2,ease:'power3.out'});
+
+        console.log('✓ Hero section loaded');
+    </script>
+</body>
+</html>
